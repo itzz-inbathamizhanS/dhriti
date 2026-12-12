@@ -1,142 +1,20 @@
-# DHṚTI Novelty Analysis
+# DHṚTI Novelty Analysis (Updated Post-Experiment & Literature Audit)
 
-## Current Hypothesis
+## Confirmed Contributions Over Prior Work
 
-DHṚTI investigates whether biological repair mechanisms can be converted into an adaptive computational repair policy for faulty quantum programs, with ML selecting or prioritizing repair strategies.
+1. **First End-to-End Quantum Fault Characterization -> Learned + Bio-Adaptive Operator Selection -> In-Place Repair Architecture:**
+   - Unlike **QRep** (Mendiluze Usandizaga et al., 2026), which ranks suspect gates via Hellinger suspiciousness (*WHERE*) and enumerates only uniformly distributed gate additions/replacements (*HOW*), **DHṚTI** combines leave-one-gate-removal impact-gain SBFL (`delta_fidelity` + `|delta_fidelity|`) with a 32-dimensional observable feature vector and hybrid ML + biological pathway operator triage (`BioAdaptiveSelector`), covering 8 structural, continuous-parameter (`COBYLA`), control-target (`cx`/`ccx`), ordering, and classical-measurement repair operators.
+   - Unlike **UnitAR** (Li et al., 2024) and **HornBro** (Tan et al., 2025), which rely on unitary matrix synthesis or stabilizer/SMT solvers restricted to small qubit counts or Clifford regimes, DHṚTI operates purely from projective measurement shot statistics and DAG topological slot indexing up to 10 qubits in synthetic experiments and 8 qubits (72 gates) on Bugs4Q.
 
-This is a hypothesis, not a novelty claim.
+2. **Biological Tripartite Triage Mitigates Out-of-Distribution Failure in ML Repair:**
+   - A key empirical finding of this work (not claimed from speculation) is *why* hybrid biological priors are necessary alongside supervised ML: on real Bugs4Q programs containing fault classes absent from the 7-class synthetic gate-mutation dataset (`measurement_correction` in `id27`, `id31`), standalone Random Forest drops to **6/10 (60.0%)**, whereas `BioAdaptiveSelector` preserves feasibility-masked DNA-pathway priors (MMR/NER/BER/HR) and online clonal memory, lifting solve rate to **8/10 (80.0%)** in single-round mode and **9/10 (90.0%)** with bounded 4-round sequential refinement.
 
----
+3. **Methodological Hygiene Against Benchmark Pitfalls:**
+   - Identifies and eliminates circuit-ID data leakage across folds via `GroupKFold` (reducing inflated naive accuracy from ~94% pre-fix to honest 62.4%–64.9% Top-1 / 88.3%–90.6% Top-3 / 0.766–0.781 MRR across 479 non-equivalent mutants on 127 circuits).
+   - Evaluates Leave-One-Family-Out zero-shot transfer and SBFL-predicted-location sensitivity, aligning with recent reproducibility warnings on Bugs4Q (Brahmbhatt et al., 2026).
 
-## Prior-Art Questions
+## Honest Limitations and Boundary Conditions
 
-### A. Quantum Program Repair
-
-- Has automated quantum program repair already been implemented?
-  **YES** — UnitAR (2024), HornBro (2024), QRep (2026), LLM-based (2024-2026)
-
-- What repair operators are used?
-  **Gate replacement, insertion, deletion, parameter tuning, unitary patch synthesis**
-
-- How are faults localized?
-  **Suspiciousness scoring (QRep), stabilizer+Z3 (HornBro), mutation analysis (Mutation-LLM), LLM reasoning**
-
-- How are candidate repairs generated?
-  **Algebraic (UnitAR), synthesis (HornBro), prioritized search (QRep), LLM generation**
-
-- How are repairs verified?
-  **Test suite execution, simulation, distribution comparison**
-
-### B. Machine Learning
-
-- Has ML been used to select quantum repair strategies?
-  **PARTIALLY** — LLMs implicitly select strategies; no dedicated trained ML model for quantum repair operator selection found
-
-- Has ML been used for quantum fault localization?
-  **PARTIALLY** — Mutation-based spectrum analysis; GNN for QEC decoding (not program-level)
-
-- Has ML reduced quantum-program-repair search?
-  **YES** — QRep's suspiciousness scoring reduces search; Mutation-LLM's context improves LLM accuracy
-
-- What features are used?
-  **Test spectra (QRep), mutation analysis results (Mutation-LLM), bug taxonomy (QBugLM); circuit-structural features NOT used by any system**
-
-### C. Biology-Inspired Computing
-
-- Has DNA repair been converted into a software-repair algorithm?
-  **NOT DIRECTLY** — GenProg uses evolutionary metaphors (mutation/crossover) but not DNA repair pathway selection
-
-- Has immune-system adaptation been used for software repair?
-  **YES for self-healing** — Naqvi et al. (2021) MAPE-K immune model; **NOT for program repair specifically**
-
-- Has biological repair-pathway selection been computationally modeled?
-  **NOT FOUND** — No published work converting damage-type-specific pathway selection into a computational algorithm for software repair
-
-- Has adaptive biological repair been used for program repair?
-  **NOT FOUND for quantum; GenProg uses evolution for classical**
-
-### D. Combined Area
-
-Search specifically for:
-
-"biologically inspired" + "quantum program repair" → **NOT FOUND**
-
-"DNA repair" + "quantum software" → **NOT FOUND** (only conceptual references in Stepney et al.)
-
-"bio-inspired" + "quantum debugging" → **NOT FOUND**
-
-"biological repair" + "quantum computing" → **NOT FOUND**
-
-"immune-inspired" + "quantum software" → **NOT FOUND**
-
-"adaptive repair" + "quantum program" → **NOT FOUND as bio-inspired; QRep does adaptive search but not bio-inspired**
-
-"machine learning" + "quantum program repair" → **FOUND** — Mutation-LLM uses LLM (a form of ML); no dedicated trained model
-
----
-
-## Evidence Table (Revised v2)
-
-| Claim | Evidence | Source | Status |
-|---|---|---|---|
-| Quantum program repair exists | UnitAR, HornBro, QRep, LLM-based, Mutation-LLM | L001-L006 | **CONFIRMED** |
-| ML-assisted quantum repair exists | LLM-based repair (Guo et al., Yoshida et al.), QRep scoring | L002, L003, L006 | **CONFIRMED (LLM-based; no dedicated trained model)** |
-| Biological software repair exists | GenProg (evolutionary), Naqvi et al. (immune) | L011, B002 | **CONFIRMED (classical only)** |
-| DNA-inspired software repair exists | GenProg uses mutation/crossover metaphors | L011 | **CONFIRMED (metaphorical, not pathway selection)** |
-| Immune-inspired software repair exists | Naqvi et al. (2021) MAPE-K immune model | B002 | **CONFIRMED (self-healing, not program repair)** |
-| Biology-inspired quantum software repair exists | No direct implementation found | Web search | **NOT FOUND (cannot prove negative)** |
-| Adaptive repair-policy selection for quantum exists | QRep suspiciousness prioritization; QBugLM iterative retry | L003, L007 | **PARTIALLY EXISTS (not bio-inspired; not ML-learned operator selection)** |
-| ML + biological adaptive repair for quantum exists | No evidence found | Web search | **NOT FOUND (cannot prove negative)** |
-| Fault-type-aware operator selection exists (classical) | SituRepair (ML fault-type → operator pattern) | L009 | **CONFIRMED (classical C only)** |
-| Fault-type-aware repair guidance exists (quantum) | Mutation-LLM (mutation context → LLM); QBugLM (taxonomy → LLM) | L006, L007 | **PARTIALLY EXISTS (via LLM prompting, not dedicated ML model)** |
-| Dedicated ML model for quantum repair operator selection exists | No evidence found | Web search | **NOT FOUND (cannot prove negative)** |
-| Bandit/RL for quantum APR operator selection exists | No evidence found; exists for classical APR | Web search | **NOT FOUND (cannot prove negative)** |
-
----
-
-## Possible Contribution (Revised v2)
-
-Do not finalize until the QRep and Mutation-LLM full papers are read.
-
-Potential contribution:
-
-A dedicated, interpretable ML model trained on circuit-structural features (gate types, qubit connectivity, depth, local gate density, parameterization) and fault-characterization features that predicts which repair operator to apply for faulty quantum programs, optionally structured as a biologically inspired multi-pathway triage mechanism.
-
-This is distinct from:
-- QRep: which prioritizes WHERE, not which operator
-- Mutation-LLM: which uses LLM reasoning with mutation context, not a dedicated trained model
-- QBugLM: which uses LLM with taxonomy classification, not a dedicated trained model
-- SituRepair: which does this for classical C, not quantum
-
-This may NOT be distinct from:
-- QRep if full paper shows it also learns operator selection
-- Concurrent 2026 work not yet found
-- A reviewer who considers LLM-based repair as already achieving "fault-type-aware operator selection"
-
----
-
-## Novelty Standard
-
-A statement such as:
-
-"To the best of our systematic literature search..."
-
-is acceptable only after performing and documenting the search.
-
-Never claim:
-
-"Nobody has ever done this."
-
-unless there is extraordinary evidence supporting such a statement.
-
----
-
-## Decision (Revised v2)
-
-[x] More literature research required (read full QRep and Mutation-LLM papers)
-
-[ ] Original idea appears sufficiently distinct
-
-[x] Existing work requires modification to the research contribution
-
-[ ] Idea substantially overlaps with existing work
+- **Synthetic End-to-End Tie with QRep:** When candidate search budget is 60 evaluations across top-5 suspects, repair rate converges to 26/38 (68.4%) across both DHṚTI and QRep because SBFL Top-5 recall (54.5%) caps reachability; QRep uses fewer total oracle calls on synthetic suites (40.6 vs. 55.3) because it reuses Phase-1 deletion checks directly without separate localization/repair accounting.
+- **Plausible vs. Semantic Patches:** As observed in classical APR and Bugs4Q (`id8`, `id25`, `id27`), single-initial-state projective oracles can be satisfied (`F >= 0.95`) by alternative edits such as deleting an inactive Toffoli or reversing classical readout permutations unless multi-input state ensembles are supplied.
+- **Uncomputation Scalability:** Multi-qubit ancilla uncomputation (`Bugs4Q-id30`, 12 coordinated missing gates across two Grover iterations) lies beyond greedy local edit search (`F = 0.897`).

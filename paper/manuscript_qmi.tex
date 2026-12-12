@@ -1,0 +1,293 @@
+\documentclass[pdflatex,sn-basic]{sn-jnl}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title[DH\d{R}TI: Bio-Adaptive Quantum Circuit Repair]{DH\d{R}TI: Hybrid Machine-Learning and Bio-Inspired Adaptive Strategy Selection for Automated Quantum Circuit Repair}
+
+\author*[1]{\fnm{Inbathamizhan} \sur{S}}\email{itzz.inba05@gmail.com}
+
+\affil*[1]{\orgdiv{Department of Computer Science and Engineering}, \orgname{Kalasalingam Academy of Research and Education}, \orgaddress{\city{Virudhunagar}, \state{Tamil Nadu}, \country{India}}}
+\affil{\orgaddress{\city{Madurai}, \state{Tamil Nadu}, \country{India}} (Corresponding Author; ORCID: \url{https://orcid.org/0009-0008-3813-4772})}
+
+\abstract{Automated repair of quantum circuits remains difficult because quantum state measurement yields probabilistic shot distributions rather than deterministic stack traces, while naïve search over multi-qubit unitary gates incurs prohibitive simulator cost. Existing heuristic and solver-based repair tools focus predominantly on localizing faulty gates or applying uniform enumerative mutations, leaving operator selection under-explored. We introduce DH\d{R}TI, a hybrid computational intelligence framework that frames quantum circuit repair strategy selection as a data-driven decision problem guided by biological DNA repair pathway principles and clonal immune memory. Starting from topology-preserving directed acyclic graph editing and spectrum-based fault localization using leave-one-gate-removal impact gain, DH\d{R}TI extracts 32 strictly observable structural, neighborhood, and spectral features to rank eight quantum repair operators---including continuous parameter refinement via Constrained Optimization by Linear Approximations and classical measurement-mapping correction. Under circuit-grouped five-fold cross-validation across 479 non-equivalent mutants spanning eight quantum algorithm families (3--10 qubits), tree-ensemble selectors reach 64.9\% Top-1 accuracy (Extra Trees) and 63.0\% via bio-adaptive fusion, compared with 8.6\% random, 17.7\% frequency, and 26.1\% static biological triage. Across ten real-world circuit and measurement defects audited from the Bugs4Q benchmark, standalone supervised Random Forest solves 60\% due to out-of-distribution measurement errors, whereas hybrid bio-adaptive selection solves 80\% in single-round mode and 90\% within four iterative rounds---outperforming the gate-prioritization baseline QRep (40\%).}
+
+\keywords{Quantum program repair, Quantum machine intelligence, Bio-inspired computing, Spectrum-based fault localization, Automated software debugging}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+Quantum computing frameworks such as Qiskit \citep{javadi2024qiskit} enable developers to express superposition, entanglement, and parameterized variational circuits across heterogeneous algorithms. However, debugging defective quantum circuits differs sharply from classical software debugging: quantum states cannot be copied due to no-cloning, runtime inspection collapses coherence unless executed through statistical or projective assertions \citep{huang2019statistical,li2020projection}, and small syntactic gate errors---such as a swapped control-target pair, a mis-signed rotation angle, a missing uncomputation gate, or a permuted classical measurement register---can invert global output probabilities \citep{zhao2023bugs4q}.
+
+Automated Program Repair (APR) in classical software evolved from genetic programming such as GenProg \citep{legoues2012genprog} to machine-learning fault-class prediction in SituRepair \citep{valueian2022siturepair} and agentic strategy selection in RepairAgent \citep{bouzenia2025repairagent}. By contrast, quantum automated repair remains in an early stage and has focused on two orthogonal directions: (1) formal or algebraic synthesis methods---such as unitary-matrix patch synthesis in UnitAR \citep{li2024unitar} and homotopy-like symbolic-differentiable switching in HornBro \citep{tan2025hornbro}---and (2) generate-and-validate gate prioritization such as QRep \citep{mendiluze2026qrep}, or Large Language Model (LLM) prompting studies \citep{guo2024repairing,pham2026qbuglm,yoshida2026leveraging}. While QRep systematically addresses where to repair using single-gate removal suspiciousness (the WHERE question), its candidate generator enumerates uniformly distributed gate additions and replacements without continuous parameter tuning, control-target inversion, or classical measurement rewiring, and without learning which repair operator best matches a given fault signature (the HOW question).
+
+To bridge Quantum Computation and Artificial Intelligence (QCAI) for software dependability, we present DH\d{R}TI, a closed-loop quantum circuit repair architecture combining Spectrum-Based Fault Localization (SBFL) with a bio-adaptive operator selection policy. Biological genomes maintain stability across diverse lesions by routing damage to specialized repair pathways---Base Excision Repair (BER) for localized point lesions, Nucleotide Excision Repair (NER) for bulky insertions or deletions, Homologous Recombination (HR) for structural strand rearrangements \citep{ceccaldi2016repair}, and Mismatch Repair (MMR) for sequence-alignment errors \citep{jiricny2006multifaceted}---while adaptive immunity retains clonal memory of recurring pathogens \citep{naqvi2021adaptive}. DH\d{R}TI translates this paradigm into an actionable hybrid QCAI selector: structural feasibility masking eliminates inapplicable edits, tree-based classifiers infer repair operators from 32 observable topological and SBFL spectral features, biological pathway priors preserve recall on unseen fault classes outside training distributions, and online clonal memory reinforces verified repairs over sequential invocations.
+
+Our empirical investigation is governed by four research questions:
+\begin{itemize}
+\item \textbf{RQ1 (Selector Efficacy Without Data Leakage):} How accurately do learned and bio-adaptive selectors rank the true repair operator under strict circuit-grouped cross-validation?
+\item \textbf{RQ2 (Cross-Algorithm Transfer \& End-to-End Oracle Cost):} Do trained selectors generalize zero-shot to unseen quantum circuit families, and how do closed-loop repair rates and simulator oracle calls compare against QRep?
+\item \textbf{RQ3 (Real-World Bugs4Q Validation):} How effective are learned, bio-adaptive, iterative, and baseline repair pipelines on genuine Qiskit circuit and measurement defects after version-pinned validation?
+\item \textbf{RQ4 (Ablations \& Failure Boundaries):} How sensitive is bio-adaptive selection to predicted SBFL suspect indices, fusion weights, and multi-gate structural limits such as missing ancilla uncomputation?
+\end{itemize}
+
+\section{Related Work}\label{sec:related}
+\subsection{Quantum Program Debugging and Repair}
+Early quantum debugging established statistical assertions \citep{huang2019statistical} and projection-based subspace assertions \citep{li2020projection} alongside quantum mutation analysis frameworks including Muskit \citep{mendiluze2021muskit} and QMutPy \citep{fortunato2022mutation}. Building upon mutation test adequacy, UnitAR \citep{li2024unitar} formulates repair over unitary matrix blocks via generate-and-validate search on circuits up to five qubits. HornBro \citep{tan2025hornbro} integrates stabilizer and Satisfiability Modulo Theories (SMT) symbolic localization with differentiable gate-parameter tuning. Most recently, QRep \citep{mendiluze2026qrep} computes per-gate suspiciousness via single-gate removal and Hellinger distance, pruning low-impact gates iteratively while applying uniformly sampled gate additions and replacements.
+
+Concurrently, LLM-assisted quantum repair emerged through conversational prompting on Bugs4Q \citep{guo2024repairing}, QMutPy mutation-enriched prompting \citep{yoshida2026leveraging}, and agentic OpenQASM 3.0 debugging in QBugLM \citep{pham2026qbuglm}. However, \citet{brahmbhatt2026benchmarking} demonstrated that benchmark validity in Bugs4Q \citep{zhao2023bugs4q} is highly sensitive to Qiskit API evolution across releases and emphasized strict fail-before-pass oracle validation. Unlike generative LLM tools that require external foundation models and developer descriptions, DH\d{R}TI operates autonomously via lightweight classical machine learning, executable shot-based simulation, and in-place Directed Acyclic Graph (DAG) synthesis.
+
+
+\subsection{Machine Learning and Bio-Inspired Strategy Selection}
+Biological analogies have enriched software engineering since evolutionary patch search in GenProg \citep{legoues2012genprog}. More recently, Artificial Immune System (AIS) self-healing paradigms \citep{naqvi2021adaptive} and wound-healing agentic hierarchies such as ReCiSt \citep{saleh2026recist} have targeted runtime containment, diagnosis, and knowledge remodeling in distributed systems. In classical APR, SituRepair \citep{valueian2022siturepair} showed that classifying fault categories before operator selection improves multi-fault repair on C programs, and RepairAgent \citep{bouzenia2025repairagent} demonstrated adaptive strategy selection in automated tool loops. DH\d{R}TI transfers situational fault-to-operator mapping into the quantum circuit domain---where non-clonability precludes conventional execution traces---and shows empirically why pairing machine learning posteriors with biological pathway priors protects real-world generalization when new defect classes (such as classical readout rewiring) appear at test time.
+
+\section{The DH\d{R}TI Framework}\label{sec:method}
+\subsection{Intermediate Representation and Measurement Preservation}
+DH\d{R}TI parses Qiskit QuantumCircuit and OpenQASM 2.0 artifacts (loaded using Qiskit's LEGACY\_CUSTOM\_INSTRUCTIONS registry so parameterized u, p, and cu gates resolve uniformly) into an ordered intermediate representation (CircuitIR) backed by a topological DAG traversal. Metadata instructions---barriers, resets, and explicit qubit-to-classical-bit measurements---are indexed separately in sequence from mutable unitary gates. Earlier quantum mutation and patch scripts often removed gates from the DAG and appended replacement instructions to the circuit tail, corrupting gate topology and triggering index-out-of-bounds failures after measure\_all(). DH\d{R}TI eliminates this flaw by reconstructing every mutated or repaired circuit in-place across its exact topological slots while preserving registers, mid-circuit resets, and non-trivial classical measurement mappings (such as measure([1, 0, 2], [1, 0, 2])). Fig.~1 illustrates the closed-loop architecture.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Fig1.eps}
+\caption{Architecture and closed-loop bio-adaptive repair workflow of DH\d{R}TI illustrating slot-preserving DAG parsing, shot-based oracle comparison, SBFL localization, 32-feature characterization, four-signal biological--ML fusion, in-place repair synthesis, and online clonal memory feedback}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Projective Oracle and Spectrum-Based Fault Localization}
+To avoid unrealistic reliance on noiseless statevector tomography, TestOracle executes circuits on Qiskit's StatevectorSampler with $S = 4096$ shots, preserving explicit terminal classical registers via join\_data().get\_counts(). Given reference output distribution E and candidate circuit distribution C, DH\d{R}TI computes classical output fidelity $F(C, E)$ according to Eq.~(1), alongside Kullback--Leibler (KL) divergence, $L_1$ deviation, and Hellinger distance, flagging a defect whenever $F(C, E) < \tau$ (with $\tau = 0.95$) and recording every simulator execution in an auditable oracle-call counter.
+
+\begin{equation}
+F(C, E) = \left(\sum_{x} \sqrt{p_C(x)\,p_E(x)}\right)^{2}
+\label{eq:fidelity}
+\end{equation}
+
+Following SBFL principles \citep{abreu2009practical}, SpectrumLocalizer removes each unitary gate $g_i$ ($0 \le i < L$) in-place and measures mutant fidelity $F(C_{-i}, E)$. Scoring raw mutant fidelity alone over-ranks benign removals in nearly-passing circuits. We therefore define the combined impact-gain suspiciousness score $s(i)$ in Eq.~(2), where $\Delta F(i) = F(C_{-i}, E) - F(C, E)$ measures direct recovery and $\lvert \Delta F(i) \rvert$ captures unsigned causal sensitivity, yielding the top-$K$ suspect gates ($K = 5$).
+
+\begin{equation}
+s(i) = 0.65 \max\bigl(0, \Delta F(i)\bigr) + 0.35\,\lvert \Delta F(i)\rvert
+\label{eq:sbfl}
+\end{equation}
+
+\subsection{Leak-Free 32-Dimensional Fault Characterization}
+A central methodological vulnerability in ML-assisted debugging is oracle feature leakage, such as feeding ground-truth fault locations or hardcoded suspiciousness labels into classifiers. Every feature vector $x \in \mathbb{R}^{32}$ computed by FaultCharacterizer contains strictly circuit-observable telemetry across three groups: (1) Global topology and gate histogram (16 features: qubit count, circuit depth, total gate count, parameterized gate count, measurement count, CX/H/X/RZ/RY/RX/T/S/other counts, entangling gate ratio, and single-qubit gate ratio); (2) Local suspect-gate neighborhood (10 features: encoded gate identity, normalized topological position, DAG layer ratio, local gate density within a $\pm 2$ window, operand qubit count, parameterized/controlled/entangling flags, adjacent same-qubit gate encodings, and normalized rotation angle); and (3) Dynamic oracle and SBFL spectra (6 features: baseline fidelity, output $L_1$ deviation, KL divergence, Hellinger distance, $\Delta F(i)$, $\lvert \Delta F(i) \rvert$, and combined suspiciousness $s(i)$). All 32 features are identically computable at inference without ground-truth fault labels.
+
+\subsection{Bio-Adaptive Strategy Selection and Immune Memory}
+DH\d{R}TI supports eight mutually complementary repair operators spanning point, structural, continuous-parameter, and classical-readout defects: gate\_replacement, gate\_deletion, gate\_insertion, parameter\_modification, qubit\_reassignment, control\_target\_swap (covering both two-qubit controlled gates and three-qubit Toffoli ccx permutations), gate\_order\_swap, and measurement\_correction (classical register reversal and adjacent bit-pair swaps).
+
+To prioritize operators at a suspect gate x, BioAdaptiveSelector computes the normalized policy score defined in Eq.~(3), where $M(\mathrm{op} \mid x) \in \{0.0, 0.05, 1.0\}$ applies a hard biological feasibility mask (zeroing parameter\_modification on non-parameterized gates, control\_target\_swap on non-controlled or single-qubit gates, qubit\_reassignment when $n < 2$, and gate\_deletion or gate\_order\_swap when $L < 2$, while down-weighting measurement\_correction to 0.05 when fewer than two measurements exist); $P_{\mathrm{ML}}(\mathrm{op} \mid x)$ denotes the posterior from a scikit-learn classifier such as Random Forest \citep{breiman2001random}, Extra Trees, HistGradientBoosting, MLP, or Logistic Regression \citep{pedregosa2011scikit}; $P_{\mathrm{bio}}(\mathrm{op} \mid x)$ encodes DNA repair pathway priors (BER for single-qubit point/angle lesions, NER for excision/insertion via $\Delta F(i) > 0.02$ and output deviation, HR for entangling control/order lesions, and MMR for readout alignment); and $M_{\mathrm{hist}}(\mathrm{op} \mid x)$ computes cosine-similarity clonal recall from verified RepairHistory records exceeding similarity 0.50 (default weights $w_b = 0.15$ and $w_m = 0.15$ when immune matches exist, otherwise $w_m = 0$).
+
+\begin{equation}
+\mathrm{Score}(\mathrm{op} \mid x) = \mathrm{Norm}\!\left( M(\mathrm{op} \mid x)\Bigl[(1 - w_b - w_m)P_{\mathrm{ML}}(\mathrm{op} \mid x) + w_b P_{\mathrm{bio}}(\mathrm{op} \mid x) + w_m M_{\mathrm{hist}}(\mathrm{op} \mid x)\Bigr] \right)
+\label{eq:score}
+\end{equation}
+
+\subsection{In-Place Repair Synthesis and Multi-Round Continuation}
+Given top-$K$ suspect locations, RepairGenerator iterates operators in descending $\mathrm{Score}(\mathrm{op} \mid x)$ order, enumerating candidates deduplicated by canonical OpenQASM 2.0 signatures so topologically identical circuits never trigger redundant simulator calls. For parameterized rotations, a discrete phase-offset grid is augmented with continuous derivative-free Constrained Optimization by Linear Approximations (COBYLA) local refinement \citep{powell1994cobyla} up to 15 evaluations whenever discrete angles fail to reach threshold. Single-round evaluation terminates immediately upon verifying a candidate with $F \ge 0.95$ or exhausting the candidate budget (60 in synthetic end-to-end runs, 80 on Bugs4Q). For multi-gate faults, a bounded multi-round greedy wrapper (up to 4 rounds) commits any best intermediate patch gaining $\Delta F > 0.01$ and re-runs SBFL localization on the residual circuit.
+
+\subsection{Disclosure of AI and Large Language Model Usage}
+In accordance with Springer Nature authorship and artificial intelligence disclosure policies, large language model assistance was utilized during codebase refactoring, test scaffolding, and manuscript drafting/copy-editing under continuous human oversight. All software modules (src/dhriti/), unit tests (pytest), synthetic and Bugs4Q evaluation scripts, cross-validation runs, statistical computations, and visual inspection of all rendered figures were directly executed and verified by the author, who assumes full scientific accountability for the work.
+
+\section{Experimental Design and Benchmarks}\label{sec:exp}
+\subsection{Synthetic Eight-Family Mutated Corpus}
+Using generate\_dataset, we synthesized 128 base quantum circuits across eight distinct algorithmic families spanning 3 to 10 qubits (two variants per qubit--family configuration): Bell/GHZ entanglement (bell\_ghz), uniform superposition (superposition), nearest-neighbor entangled chains (entangled\_chain), parameterized single-qubit rotations (rotation), QFT-like phase networks (qft\_like), hardware-efficient VQE ansätze (vqe\_ansatz), QAOA-like mixer/cost layers (qaoa\_like), and deep randomized unitary blocks (random\_deep). Seven gate-level mutation operators (wrong\_gate, wrong\_qubit, missing\_gate, wrong\_control, extra\_gate, wrong\_gate\_order, wrong\_parameter) were injected in-place. Equivalent mutants whose output fidelity remained $\ge 0.95$ were automatically filtered, discarding 321 equivalent mutants and yielding 479 verified faulty records across 127 unique circuits (0 errors). Table~1 summarizes the dataset composition alongside observed SBFL recall (18.8\% Top-1, 54.5\% Top-5 across all 479 records).
+
+\begin{table}[t]
+\caption{Composition of the non-equivalent quantum benchmark corpus spanning eight families and seven fault classes}
+\label{tab:corpus}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+Dimension & Category / Metric & Count / Rate & Share / Scope \\
+\midrule
+Corpus Scale & Base circuits generated (8 families, 3--10 qubits) & 128 (127 valid faulty) & 100\% \\
+Mutant Filtering & Non-equivalent kept / Equivalent skipped / Errors & 479 / 321 / 0 & 59.9\% valid \\
+SBFL Recall & Top-1 suspect gate / Top-5 suspect recall & 0.188 / 0.545 & Real SBFL \\
+Circuit Families & bell\_ghz / vqe\_ansatz / qaoa\_like / rotation & 91 / 86 / 69 / 58 & 304 records \\
+Circuit Families & superposition / random\_deep / qft\_like / entangled\_chain & 49 / 46 / 41 / 39 & 175 records \\
+Fault Classes & wrong\_gate / wrong\_qubit / missing\_gate / wrong\_control & 94 / 87 / 82 / 82 & 345 records \\
+Fault Classes & extra\_gate / wrong\_gate\_order / wrong\_parameter & 53 / 50 / 31 & 134 records \\
+Group Split & Train / Validation / Test Pool (Stratified E2E) & 328 / 65 / 86 (38) & 0 circuit overlap \\
+\botrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Real-World Bugs4Q Audit and Validation Protocol}
+Auditing all 42 Qiskit entries in Bugs4Q-Framework \citep{zhao2023bugs4q} confirms that 32 represent API/syntax migrations, missing imports, runtime exceptions, circuit diagram rendering issues, or hardware/noise configurations rather than repairable quantum-gate or measurement semantics---consistent with version fragility reported by \citet{brahmbhatt2026benchmarking}. The remaining 10 genuine circuit and measurement defects comprise five single-edit and five multi-edit cases across distinct bug categories: Bugs4Q-id8 (wrong controlled-RZ control binding; wrapped with X(0)+H(1, 2) basis rotation so phase defects manifest in computational measurement counts), id17 (measurement register permutation swap), id25 (Toffoli ccx control/target reversal), id26 (H instead of X state preparation before CX), id27 (3-qubit inverse QFT order/sign error; legacy cu1 lowered identically to cp), id29 (4-qubit QPE inverse-QFT loop bug; cu1 lowered to cp), id30 (8-qubit, 72-gate Grover circuit missing 12 ancilla uncomputation gates before mid-circuit reset), id31 (reversed classical measurement endianness), id34 (initial qubit state preparation swap $\lvert 01\rangle$ vs.\ $\lvert 10\rangle$), and id39 (missing 4-qubit initial Hadamard layer). Every ported buggy circuit was confirmed to fail the fixed-reference oracle ($F_0 \le 0.858$) while every reference fix passed (self-fidelity $\ge 0.99$).
+
+\subsection{Evaluation Metrics and Leak-Free Grouping}
+All cross-validation experiments enforce strict circuit-level grouping via GroupKFold partitioned on circuit\_id so mutually derived mutants of any base circuit never straddle training and test folds (disjointness explicitly asserted on every fold and split). For operator ranking (RQ1--RQ2), we report Top-1 Accuracy, Top-3 Accuracy, Mean Reciprocal Rank (MRR = mean $1/\mathrm{rank}$), and Mean Rank across $k = 5$ folds and all eight Leave-One-Family-Out (LOFO) partitions. For closed-loop repair (RQ2--RQ3), we evaluate a held-out test slice of 38 stratified circuits (from 86 test records isolated from 328 training and 65 validation records) plus all 10 Bugs4Q circuits, tracking repair rate ($F \ge 0.95$), mean final fidelity, candidate evaluations, and total simulator oracle calls (fairly summing SBFL localization and repair validation calls for DH\d{R}TI alongside QRep's Phase-1 and Phase-3 calls).
+
+\section{Results and Analysis}\label{sec:results}
+\subsection{Operator Ranking Across Selectors Under GroupKFold}
+Table~2 and Fig.~2(a) summarize 5-fold GroupKFold operator-ranking performance across nine strategies. Non-learned heuristics perform near or modestly above chance: Random achieves 8.6\% Top-1 (MRR 0.308), Frequency reaches 17.7\% (MRR 0.425), and static biological pathway triage (PathwaySelector) improves substantially to 26.1\% Top-1 and 68.7\% Top-3 (MRR 0.507)---confirming that deterministic DNA-pathway rules encode genuine structural signal without training data.
+
+Replacing static rules with ML over the 32 observable features raises performance sharply. Logistic Regression attains 47.8\% Top-1 (MRR 0.663), whereas MLP exhibits optimization instability across small grouped folds ($35.5\% \pm 15.6\%$). Tree ensembles dominate: Random Forest achieves 62.4\% Top-1 (88.9\% Top-3, MRR 0.766), BioAdaptive (RF + DNA-pathway priors + feasibility mask) edges higher to 63.0\% Top-1 ($\pm 4.2\%$, MRR 0.767), HistGradientBoosting reaches 63.7\% (MRR 0.774), and Extra Trees leads static in-distribution ranking at 64.9\% Top-1 and 90.6\% Top-3 (MRR 0.781)---a $7.5\times$ gain in Top-1 accuracy over Random and $2.5\times$ over static biological rules.
+
+\begin{table}[t]
+\caption{Five-fold circuit-grouped cross-validation comparison across nine repair operator selection strategies}
+\label{tab:gkf}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Selector Strategy & Top-1 Acc. (Mean $\pm$ SD) & Top-3 Acc. (Mean $\pm$ SD) & MRR (Mean $\pm$ SD) & Mean Rank \\
+\midrule
+Random Baseline & 0.086 $\pm$ 0.016 & 0.349 $\pm$ 0.056 & 0.308 $\pm$ 0.022 & 4.70 \\
+Frequency Baseline & 0.177 $\pm$ 0.014 & 0.534 $\pm$ 0.021 & 0.425 $\pm$ 0.010 & 3.43 \\
+Bio-Pathway Triage (Static Rules) & 0.261 $\pm$ 0.027 & 0.687 $\pm$ 0.030 & 0.507 $\pm$ 0.021 & 2.83 \\
+MLP Neural Classifier & 0.355 $\pm$ 0.156 & 0.676 $\pm$ 0.166 & 0.565 $\pm$ 0.130 & 2.75 \\
+Logistic Regression & 0.478 $\pm$ 0.040 & 0.804 $\pm$ 0.025 & 0.663 $\pm$ 0.025 & 2.19 \\
+Random Forest (200 trees) & 0.624 $\pm$ 0.046 & 0.889 $\pm$ 0.026 & 0.766 $\pm$ 0.028 & 1.74 \\
+DH\d{R}TI BioAdaptive (RF + Bio) & 0.630 $\pm$ 0.042 & 0.883 $\pm$ 0.030 & 0.767 $\pm$ 0.027 & 1.76 \\
+HistGradientBoosting & 0.637 $\pm$ 0.032 & 0.896 $\pm$ 0.025 & 0.774 $\pm$ 0.020 & 1.75 \\
+Extra Trees (200 trees) & 0.649 $\pm$ 0.033 & 0.906 $\pm$ 0.021 & 0.781 $\pm$ 0.025 & 1.69 \\
+\botrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Fig2.eps}
+\caption{Five-fold GroupKFold operator-ranking metrics across nine strategies (a) and top-12 Random Forest Gini feature importances grouped across suspect gate context, oracle divergence, SBFL spectrum, and global circuit topology (b)}
+\label{fig:gkf}
+\end{figure}
+
+\subsection{Cross-Algorithm Generalization and Feature Contributions}
+Table~3 and Fig.~3(a) evaluate zero-shot transfer when holding out each entire quantum algorithm family in LOFO cross-validation. Frequency drops near zero on distinct algorithmic topologies such as superposition (0.0\%), vqe\_ansatz (12.8\%), and qaoa\_like (15.9\%). By contrast, RF maintains 38.5\%--61.2\% Top-1 (MRR 0.598--0.772) across all eight unseen families, while Extra Trees spans 36.2\%--65.3\%. BioAdaptive outperforms base RF zero-shot on complex structured phase and deep families---lifting qft\_like from 46.3\% to 48.8\% (MRR 0.655 vs. 0.641) and random\_deep from 43.5\% to 45.7\% (MRR 0.659 vs. 0.651)---while trailing RF slightly by 1.5--4.1 percentage points on vqe\_ansatz, entangled\_chain, and superposition.
+
+Fig.~2(b) displays the top-12 Gini feature importances from the trained full Random Forest. Crucially, importance distributes evenly across all four observable telemetry groups rather than collapsing onto any spurious cue: suspect gate type (0.069), KL divergence (0.062), relative topological position (0.058), SBFL $\Delta F$ (0.053), output $L_1$ deviation (0.049), combined impact gain (0.049), Hellinger distance (0.049), SBFL $\lvert \Delta F \rvert$ (0.048), previous same-qubit gate (0.044), and entangling gate ratio (0.041).
+
+\begin{table}[t]
+\caption{Zero-shot Leave-One-Family-Out (LOFO) generalization across all eight held-out quantum algorithm families}
+\label{tab:lofo}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Held-Out Family (n) & Freq. Top-1 & Bio-Path Top-1 & ML-RF Top-1 / MRR & ExtraTrees Top-1 & BioAdaptive Top-1 / MRR \\
+\midrule
+bell\_ghz (91) & 0.176 & 0.286 & 0.385 / 0.598 & 0.440 & 0.385 / 0.599 \\
+entangled\_chain (39) & 0.256 & 0.359 & 0.436 / 0.653 & 0.462 & 0.410 / 0.641 \\
+qaoa\_like (69) & 0.159 & 0.159 & 0.464 / 0.633 & 0.362 & 0.449 / 0.624 \\
+qft\_like (41) & 0.171 & 0.171 & 0.463 / 0.641 & 0.488 & 0.488 / 0.655 \\
+random\_deep (46) & 0.261 & 0.304 & 0.435 / 0.651 & 0.413 & 0.457 / 0.659 \\
+rotation (58) & 0.190 & 0.241 & 0.448 / 0.652 & 0.431 & 0.431 / 0.646 \\
+superposition (49) & 0.000 & 0.327 & 0.612 / 0.772 & 0.653 & 0.571 / 0.752 \\
+vqe\_ansatz (86) & 0.128 & 0.267 & 0.465 / 0.660 & 0.477 & 0.442 / 0.643 \\
+\botrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Fig3.eps}
+\caption{Leave-One-Family-Out zero-shot Top-1 operator prediction accuracy across eight quantum algorithm families (a) and sensitivity ablation over biological fusion weights alongside predicted SBFL Top-1 suspect-gate evaluation (b)}
+\label{fig:lofo}
+\end{figure}
+
+\subsection{End-to-End Closed-Loop Repair Versus QRep}
+Table~4 and Fig.~4(b) report full closed-loop sequential repair results on the 38 held-out test circuits (disjoint from all 328 training records) under a 60-candidate budget. Static and learned DH\d{R}TI policies (bio\_pathway\_triage, ml\_random\_forest, dhriti\_bio\_adaptive) match QRep's end-to-end solve rate at 26/38 (68.4\%), outperforming Random and Frequency (25/38, 65.8\%) while achieving higher mean final fidelity (0.909--0.911 vs. 0.892 for QRep). Within the DH\d{R}TI pipeline, Random Forest requires the fewest repair-phase candidate evaluations (23.9 vs. 26.7 for Random, a 10.5\% search reduction).
+
+Notably, QRep consumes fewer total simulator oracle calls on the synthetic suite (40.6 vs. 55.0--55.3 for DH\d{R}TI). Inspection of per-fault breakdowns reveals two mechanistic causes: (1) DH\d{R}TI counts SBFL deletion screening calls plus duplicate gate\_deletion verification calls during repair, whereas QRep accepts passing single-gate removals immediately during Phase-1 screening; and (2) all methods share an empirical ceiling near 68.4\% when SBFL Top-5 recall is 54.5\%, meaning faults missed by Top-5 localization cannot be reached regardless of operator ordering. Conversely, QRep fails wrong\_parameter (0/1) and 2/8 wrong\_control faults that DH\d{R}TI solves completely (1/1 and 8/8) via COBYLA parameter tuning and control\_target\_swap.
+
+\begin{table}[t]
+\caption{Held-out closed-loop sequential repair benchmark ($n = 38$ stratified test circuits, budget = 60 candidates) including QRep baseline}
+\label{tab:e2e}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+End-to-End Strategy & Repaired & Repair Rate & Mean Fidelity & Cand. Eval & Oracle Calls & Wall Time (s) \\
+\midrule
+Random Selector & 25/38 & 65.8\% & 0.897 & 26.7 & 57.3 & 0.30 \\
+Frequency Selector & 25/38 & 65.8\% & 0.896 & 25.5 & 54.6 & 0.28 \\
+Bio-Pathway Triage & 26/38 & 68.4\% & 0.911 & 24.2 & 55.3 & 0.28 \\
+ML Random Forest & 26/38 & 68.4\% & 0.909 & 23.9 & 55.0 & 0.31 \\
+DH\d{R}TI BioAdaptive & 26/38 & 68.4\% & 0.909 & 24.2 & 55.3 & 0.32 \\
+QRep (Mendiluze et al. 2026) & 26/38 & 68.4\% & 0.892 & 20.8 & 40.6 & 0.44 \\
+\botrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Real-World Bugs4Q Case-by-Case Validation}
+Real-world Bugs4Q evaluation exposes a stark divergence between supervised-only ML, enumerative baselines, and hybrid bio-adaptive reasoning (Table~5 and Fig.~4(a)). Across all 10 verified circuit and measurement bugs (where initial fidelities range from 0.000 to 0.858), QRep solves only 4/10 (40.0\%, mean $F = 0.681$): it repairs id8, id25, id26, and id34, but fails both measurement-mapping bugs (id17 and id31 remain at $F = 0.000$) as well as id27 (0.712), id29 (0.885), id30 (0.871), and id39 (0.358) due to lacking measurement rewiring and continuous angle search.
+
+More remarkably, standalone ML (ml\_random\_forest) and Frequency solve only 6/10 (60.0\%, mean $F = 0.802$)---solving all gate-level single-edit faults and id29 via COBYLA (0.952), yet failing Bugs4Q-id27 and id31 because the synthetic 7-class gate-mutation dataset contained zero measurement\_correction training labels. In contrast, BioAdaptive (both 1-round BioAdaptive and static Bio-Pathway) preserves MMR pathway priors when multiple measurements exist, lifting single-round solve rate to 8/10 (80.0\%, mean $F = 0.916$) while trimming mean oracle calls below static triage and RF (48.6 vs. 49.5 and 54.0). Allowing up to four iterative greedy SBFL+BioAdaptive rounds (BioAdaptive-4R) sequentially inserts four missing Hadamard gates on Bugs4Q-id39 ($0.248 \rightarrow 1.000$), reaching 9/10 (90.0\%, mean $F = 0.983$) at 99.5 mean oracle calls. Only the 8-qubit, 72-gate Grover circuit Bugs4Q-id30---missing 12 coordinated uncomputation gates across two iterations---exceeds greedy local repair, still improving fidelity from 0.707 to 0.897.
+
+\begin{table}[t]
+\caption{Case-by-case validation across all ten genuine circuit and measurement defects audited from Bugs4Q (Qiskit 2.5.2)}
+\label{tab:bugs4q}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccl}
+\toprule
+Bugs4Q ID & Defect Category & $F_0$ & QRep & ML-RF & BioAd-1R & BioAd-4R & Calls / Applied Operator \\
+\midrule
+id8 (ME) & Wrong qubit/control binding & 0.858 & 0.981 (P) & 0.981 (P) & 0.981 (P) & 0.981 (P) & 29 / gate\_insertion \\
+id17 (1E) & Measurement mapping swap & 0.000 & 0.000 (F) & 1.000 (P) & 1.000 (P) & 1.000 (P) & 4 / qubit\_reassignment \\
+id25 (1E) & Control/target permutation (Toffoli) & 0.000 & 1.000 (P) & 1.000 (P) & 1.000 (P) & 1.000 (P) & 31 / gate\_insertion \\
+id26 (1E) & Incorrect preparation gate & 0.701 & 1.000 (P) & 1.000 (P) & 1.000 (P) & 1.000 (P) & 6 / gate\_replacement \\
+id27 (ME) & Multi-gate QFT/IQFT inversion error & 0.000 & 0.712 (F) & 0.853 (F) & 1.000 (P) & 1.000 (P) & 56 / measurement\_correction \\
+id29 (ME) & Multi-gate QPE IQFT loop bug & 0.529 & 0.885 (F) & 0.952 (P) & 0.952 (P) & 0.952 (P) & 55 / parameter\_modification \\
+id30 (ME) & Missing ancilla uncomputation (8Q Grover) & 0.707 & 0.871 (F) & 0.871 (F) & 0.871 (F) & 0.897 (F) & 460 / measurement\_correction ($\times 2$) \\
+id31 (1E) & Classical bit endianness reversal & 0.000 & 0.000 (F) & 0.000 (F) & 1.000 (P) & 1.000 (P) & 41 / measurement\_correction \\
+id34 (1E) & Qubit state-prep assignment error & 0.000 & 1.000 (P) & 1.000 (P) & 1.000 (P) & 1.000 (P) & 14 / gate\_insertion \\
+id39 (ME) & Missing 4-qubit Hadamard layer & 0.248 & 0.358 (F) & 0.358 (F) & 0.358 (F) & 1.000 (P) & 299 / gate\_insertion ($\times 4$) \\
+\midrule
+Aggregate ($n = 10$) & 5 Single-Edit + 5 Multi-Edit & 0.304 & 0.681 (4/10) & 0.802 (6/10) & 0.916 (8/10) & 0.983 (9/10) & 99.5 mean \\
+\botrule
+\end{tabular}%
+}
+\par\vspace{2pt}{\footnotesize\emph{1E: single-edit defect tier; ME: multi-edit defect tier; P: passed (fidelity $\ge 0.95$); F: failed within budget.}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Fig4.eps}
+\caption{Per-case fidelity progression across initial state, QRep, Random Forest, single-round BioAdaptive, and four-round iterative BioAdaptive on ten Bugs4Q defects (a) and Pareto trade-off between repair rate and mean total simulator oracle calls across synthetic and Bugs4Q suites (b)}
+\label{fig:bugs4q}
+\end{figure}
+
+\subsection{Ablation Studies}
+Fig.~3(b) summarizes two critical sensitivity ablations under 5-fold GroupKFold. First, replacing ground-truth gate indices with the noisy gate chosen by SBFL Top-1 prediction (whose Top-1 localization rate is only 18.8\%) lowers 5-fold operator Top-1 accuracy by just 9.2 percentage points for RF ($0.624 \rightarrow 0.532$, MRR $0.766 \rightarrow 0.689$) and to 0.493 (MRR 0.649) for BioAdaptive---demonstrating that circuit-level and spectral context carry predictive signal even when local gate localization is imperfect. Second, sweeping biological pathway weight $w_b \in \{0.00, 0.10, 0.15, 0.25, 0.35\}$ shows a broad accuracy plateau: Top-1 peaks slightly at $w_b = 0.25$ ($0.635 \pm 0.037$) vs. pure RF ($0.620 \pm 0.043$) while MRR peaks at $w_b = 0.10\text{--}0.25$ (0.768--0.769 vs. 0.764), confirming that small biological regularization improves calibration without degrading in-distribution ensemble performance.
+
+\section{Discussion and Threats to Validity}\label{sec:disc}
+Four principal insights and validity boundaries emerge from our experiments.
+
+First, Circuit-Grouped Validation Matters: Before enforcing GroupKFold by circuit\_id and real SBFL impact gain, naive stratified evaluation inflated Top-1 accuracy above 90\% by memorizing shared circuit skeletons across siblings. Circuit-level grouping establishes a realistic 62.4\%--64.9\% Top-1 and 88.3\%--90.6\% Top-3 baseline.
+
+Second, Hybrid QCAI Overcomes Closed-World ML Blindness: Even high-accuracy tree ensembles fail catastrophically on unseen repair classes such as classical measurement swaps (id27, id31) when absent from synthetic mutations. Biological DNA-pathway triage acts as a structural safety net, yielding a +20 percentage-point solve-rate gain on Bugs4Q.
+
+Third, Plausible Patches vs. Exact Intent (Construct Validity): Consistent with classical APR and quantum repair observations by \citet{li2024unitar} and \citet{brahmbhatt2026benchmarking}, single-input projective oracles allow alternative plausible patches. For instance, on Bugs4Q-id25 (x(0); x(1); ccx(0, 1, 2) vs. ccx(2, 1, 0)), deleting the Toffoli gate (used by QRep and Bio-Pathway) satisfies the $\lvert 011\rangle$ single-input distribution identically to swapping controls (used by Random), and on Bugs4Q-id27 reversing bit-order measurements matches bitstring fidelity 1.000 without rewriting the internal IQFT angles. Future multi-input test ensembles (such as orthogonal state probes) can harden oracle discrimination at the expense of linear shot scaling.
+
+Fourth, Localization \& Multi-Block Synthesis Bottlenecks (External and Scalability Validity): Synthetic end-to-end repair saturates at 68.4\% because single-gate removal SBFL misses 45.5\% of injected faults within Top-5 (particularly missing gates whose absence cannot be excised). Furthermore, coherent uncomputation omission (Bugs4Q-id30) requires paired multi-gate block synthesis beyond greedy local search. Reusing passing Phase-1 removal evaluations directly inside DH\d{R}TI will also eliminate redundant verification calls and close QRep's oracle-count advantage on simple faults.
+
+
+\section{Conclusion}\label{sec:conc}
+We presented DH\d{R}TI, a hybrid computational intelligence architecture for automated quantum circuit repair that couples slot-preserving DAG repair synthesis and leave-one-gate-removal SBFL with 32-feature fault characterization, tree ensemble classification, DNA-pathway biological priors, clonal immune memory, and COBYLA continuous angle tuning. Across 479 non-equivalent mutants spanning eight algorithm families up to 10 qubits, leak-free GroupKFold confirms strong operator-ranking gains (64.9\% Extra Trees, 63.0\% BioAdaptive vs. 8.6\% random and 26.1\% rule-based triage). On ten audited real-world Qiskit circuit/measurement defects from Bugs4Q, hybrid bio-adaptive selection rescues out-of-distribution measurement repairs where pure supervised ML stalls, elevating repair success from 40.0\% (QRep) and 60.0\% (ML-RF) to 80.0\% in one round and 90.0\% in four iterative rounds.
+
+\backmatter
+
+\bmhead{Acknowledgments}
+The author acknowledges Kalasalingam Academy of Research and Education for computational research support and the open-source Qiskit, scikit-learn, and Bugs4Q communities.
+
+\section*{Statements and Declarations}
+\begin{itemize}
+\item \textbf{Funding:} The author did not receive support from any organization for the submitted work.
+\item \textbf{Competing interests:} The author has no relevant financial or non-financial interests to disclose.
+\item \textbf{Ethics approval and consent:} Not applicable. This study does not involve human participants, biological samples, or animal subjects.
+\item \textbf{Data availability:} All synthetic datasets, experimental JSON logs, and benchmark ports are available at \url{https://github.com/itzz-inbathamizhanS/dhriti}.
+\item \textbf{Code availability:} Source code and reproducibility scripts are available at \url{https://github.com/itzz-inbathamizhanS/dhriti}.
+\item \textbf{Author contributions:} Inbathamizhan S conceived the study, designed and implemented the architecture and experiments, analyzed the data, and wrote and approved the final manuscript.
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}

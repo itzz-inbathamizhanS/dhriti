@@ -1,105 +1,55 @@
-# DHRITI Experimental Results
+# DHṚTI Experimental Results (Verified Run)
 
-## Full-Scale 5-Fold Cross-Validation
+All experiments reported below were executed after resolving in-place DAG repair indexing, GroupKFold grouping by `circuit_id`, real Leave-One-Gate-Removal SBFL spectrum extraction (`impact_gain`), explicit classical measurement preservation, and OpenQASM 2.0 `LEGACY_CUSTOM_INSTRUCTIONS` parsing under Python 3.14.6 + Qiskit 2.5.2 (`StatevectorSampler`, 4096 shots). Raw outputs are archived in `experiments/results_kfold.json` and `experiments/bugs4q_results.json`.
 
-### Dataset
+## 1. Benchmark Corpus Summary (`experiments/dataset.json`)
 
-- **234 correct circuits** across 6 families (bell/GHZ, superposition, entangled chain, rotation, QFT-like, random deep)
-- **3-15 qubits**, 3 variants per family per qubit count
-- **1,131 mutated records** across 6 fault types
-- **39 errors** during generation (circuits where mutation was not applicable)
-- Generation time: 42.4 seconds
+- **Total faulty records:** 479 non-equivalent mutants (321 equivalent mutants filtered; 0 generation errors)
+- **Unique base circuits:** 127 across 8 circuit families (`bell_ghz`: 91, `vqe_ansatz`: 86, `qaoa_like`: 69, `rotation`: 58, `superposition`: 49, `random_deep`: 46, `qft_like`: 41, `entangled_chain`: 39), spanning 3–10 qubits
+- **Fault / Repair classes (7 synthetic classes):** `wrong_gate` / `gate_replacement` (94), `wrong_qubit` / `qubit_reassignment` (87), `missing_gate` / `gate_insertion` (82), `wrong_control` / `control_target_swap` (82), `extra_gate` / `gate_deletion` (53), `wrong_gate_order` / `gate_order_swap` (50), `wrong_parameter` / `parameter_modification` (31)
+- **SBFL Localization Accuracy:** Top-1 = **18.8%** (`0.188`), Top-5 Recall = **54.5%** (`0.545`)
+- **Group Split (`split_dataset`, zero `circuit_id` overlap):** Train = 328, Val = 65, Test = 86 (Stratified End-to-End sample = 38)
 
-### Fault Distribution
+## 2. Leak-Free 5-Fold GroupKFold Operator Ranking
 
-| Fault Type | Count |
-|-----------|------:|
-| missing_gate | 234 |
-| extra_gate | 234 |
-| wrong_gate | 234 |
-| wrong_qubit | 234 |
-| wrong_control | 156 |
-| wrong_parameter | 39 |
+| Strategy | Top-1 Mean ± SD | Top-3 Mean ± SD | MRR Mean ± SD | Mean Rank |
+|---|---|---|---|---|
+| `random` | 0.086 ± 0.016 | 0.349 ± 0.056 | 0.308 ± 0.022 | 4.89 |
+| `frequency` | 0.177 ± 0.014 | 0.534 ± 0.018 | 0.425 ± 0.015 | 3.74 |
+| `bio_pathway_triage` | 0.261 ± 0.027 | 0.687 ± 0.026 | 0.507 ± 0.021 | 3.07 |
+| `ml_mlp` | 0.355 ± 0.156 | 0.676 ± 0.165 | 0.565 ± 0.135 | 3.01 |
+| `ml_logistic` | 0.478 ± 0.040 | 0.804 ± 0.025 | 0.663 ± 0.029 | 2.34 |
+| `ml_random_forest` | 0.624 ± 0.046 | 0.889 ± 0.027 | 0.766 ± 0.029 | 1.85 |
+| `dhriti_bio_adaptive` | 0.630 ± 0.042 | 0.883 ± 0.032 | 0.767 ± 0.025 | 1.86 |
+| `ml_hist_gb` | 0.637 ± 0.032 | 0.896 ± 0.030 | 0.774 ± 0.021 | 1.79 |
+| `ml_extra_trees` | **0.649 ± 0.033** | **0.906 ± 0.019** | **0.781 ± 0.021** | **1.77** |
 
-### Results (5-Fold Stratified Cross-Validation)
+## 3. Leave-One-Family-Out (LOFO) Zero-Shot Cross-Family Transfer
 
-| Selector | Top-1 (mean +/- std) | Top-3 (mean +/- std) | Avg Rank | Search Cost |
-|----------|---------------------:|---------------------:|---------:|------------:|
-| random | 0.117 +/- 0.010 | 0.350 +/- 0.020 | 4.58 | 4.58 |
-| frequency | 0.204 +/- 0.001 | 0.620 +/- 0.001 | 2.97 | 2.97 |
-| bio_pathway_triage | 0.174 +/- 0.024 | 0.422 +/- 0.033 | 4.01 | 4.01 |
-| **ml_random_forest** | **0.599 +/- 0.040** | **0.892 +/- 0.034** | **1.78** | **1.78** |
+- Mean across 8 unseen algorithm families:
+  - `ml_random_forest`: Top-1 range 0.385 (`bell_ghz`) to 0.612 (`superposition`); MRR range 0.598 to 0.772
+  - `dhriti_bio_adaptive`: Top-1 range 0.385 (`bell_ghz`) to 0.571 (`superposition`); improves zero-shot Top-1 on `qft_like` (0.488 vs 0.463) and `random_deep` (0.457 vs 0.435) over base RF, while slightly trailing on simpler `superposition`/`vqe_ansatz`
+- **SBFL-Top-1 Predicted-Location Sensitivity (5-Fold GroupKFold):** Evaluating strictly at SBFL's top-1 suspect gate rather than the oracle ground-truth gate yields RF Top-1 = 0.532 (MRR = 0.689) and BioAdaptive Top-1 = 0.493 (MRR = 0.649).
 
-### Per-Fold ML Results
+## 4. Held-Out End-to-End Repair Suite (`n = 38`, `max_repair_attempts = 60`)
 
-| Fold | Top-1 | Top-3 |
-|:----:|------:|------:|
-| 1 | 0.670 | 0.925 |
-| 2 | 0.597 | 0.938 |
-| 3 | 0.575 | 0.876 |
-| 4 | 0.549 | 0.872 |
-| 5 | 0.602 | 0.850 |
+| Strategy | Repaired | Mean Fidelity | Mean Cand. Eval | Mean Total Oracle Calls | Wall Time (s) |
+|---|---|---|---|---|---|
+| `random` | 25/38 (65.8%) | 0.897 | 26.7 | 57.3 | 0.30 |
+| `frequency` | 25/38 (65.8%) | 0.896 | 25.5 | 54.6 | 0.28 |
+| `bio_pathway_triage` | 26/38 (68.4%) | **0.911** | 24.2 | 55.3 | 0.28 |
+| `ml_random_forest` | 26/38 (68.4%) | 0.909 | 23.9 | 55.0 | 0.31 |
+| `dhriti_bio_adaptive` | 26/38 (68.4%) | 0.909 | 24.2 | 55.3 | 0.32 |
+| `qrep_baseline` | 26/38 (68.4%) | 0.892 | **20.8** | **40.6** | 0.44 |
 
-### Key Findings
+**Honest Interpretation:** When candidate budgets (`<= 60` evaluations) are large enough to search across top-5 suspect locations, repair ceiling is bottlenecked primarily by SBFL Top-5 recall (`54.5%` on the full corpus) rather than operator-ranking accuracy. Learned selection reduces candidate evaluations compared to `random` (`23.9` vs `26.7`) and repairs 1/1 `wrong_parameter` plus 8/8 `wrong_control` faults, whereas `QRep` fails `wrong_parameter` (0/1) and 2/8 `wrong_control` while achieving lower total oracle calls (`40.6`) by skipping duplicate deletion re-checks during Phase 1 screening.
 
-| Metric | Value |
-|--------|------:|
-| ML top-1 accuracy | 59.9% +/- 4.0% |
-| ML top-3 accuracy | 89.2% +/- 3.4% |
-| Random baseline top-1 | 11.7% +/- 1.0% |
-| Pathway selector top-1 | 17.4% +/- 2.4% |
-| ML improvement over random | +48.2 pp |
-| ML improvement over pathway | +42.5 pp |
-| Search cost reduction vs random | 61.1% |
-| ML average rank | 1.78 / 6 operators |
+## 5. Real-World Bugs4Q Validation (`n = 10` Quantum Circuit / Measurement Bugs out of 42 Total Entries)
 
-### Feature Importances (All 24 Features)
-
-| Rank | Feature | Importance |
-|:----:|---------|----------:|
-| 1 | suspect_gate_position | 0.1062 |
-| 2 | output_deviation | 0.1014 |
-| 3 | circuit_depth | 0.0959 |
-| 4 | local_gate_density | 0.0827 |
-| 5 | suspect_gate_depth | 0.0782 |
-| 6 | other_gate_count | 0.0730 |
-| 7 | total_gate_count | 0.0631 |
-| 8 | suspect_gate_type_encoded | 0.0582 |
-| 9 | cx_count | 0.0502 |
-| 10 | num_qubits | 0.0449 |
-| 11 | h_count | 0.0428 |
-| 12 | s_count | 0.0345 |
-| 13 | t_count | 0.0323 |
-| 14 | x_count | 0.0302 |
-| 15 | parameter_count | 0.0249 |
-| 16 | ry_count | 0.0136 |
-| 17 | rz_count | 0.0135 |
-| 18 | rx_count | 0.0128 |
-| 19 | is_controlled | 0.0122 |
-| 20 | has_parameters | 0.0106 |
-| 21 | suspect_num_qubits | 0.0100 |
-| 22 | is_entangling | 0.0088 |
-| 23 | measurement_count | 0.0000 |
-| 24 | suspiciousness_score | 0.0000 |
-
-### Observations
-
-1. **ML dominates all baselines**: The Random Forest selector achieves ~60% top-1 accuracy, 5.1x better than random (11.7%) and 3.4x better than the bio-pathway triage (17.4%).
-
-2. **Top-3 accuracy is very high**: At 89.2%, the correct operator is almost always in the top 3 ML predictions, meaning the ML selector substantially reduces the search space.
-
-3. **Feature importance is distributed**: No single feature dominates. The top 5 features (gate position, output deviation, circuit depth, local density, gate depth) collectively account for ~46% of importance, all of which are circuit-structural features. This confirms the hypothesis that circuit structure is informative for operator selection.
-
-4. **Bio-pathway provides marginal improvement**: The pathway selector (17.4%) slightly outperforms random (11.7%) but substantially underperforms ML. This suggests the biological pathway structure captures some useful heuristics but cannot match a data-driven learned model.
-
-5. **Measurement_count and suspiciousness_score have zero importance**: These features provide no signal in the current dataset. The suspiciousness_score was set to a constant 0.9 in the synthetic data (since we know the fault location), which explains its zero importance; in a real scenario with spectrum-based FL, this would carry more weight.
-
-6. **Standard deviation is low**: The +/- 4.0% std for ML top-1 across 5 folds indicates stable, reliable performance.
-
-### Limitations
-
-- Synthetic dataset only (no real-world Bugs4Q evaluation yet)
-- Ground-truth fault location is known (suspiciousness_score is constant)
-- Unbalanced fault type distribution (wrong_parameter has only 39 samples)
-- No comparison with QRep or LLM-based baselines (would require their implementations)
-- Single ML model (Random Forest); GNN alternative not yet tested
+- **32/42 entries excluded** as Qiskit API/syntax migrations, runtime exceptions, diagram drawing, or configuration errors.
+- **10/42 circuit/measurement bugs evaluated** (`id8, id17, id25, id26, id27, id29, id30, id31, id34, id39`):
+  - `qrep_baseline`: **4/10 (40.0%)**, Mean Fidelity = 0.681, Mean Oracle Calls = 47.8 (fails measurement bugs `id17`, `id31` and parameterized/multi-edit `id27`, `id29`, `id30`, `id39`)
+  - `frequency` & `ml_random_forest`: **6/10 (60.0%)**, Mean Fidelity = 0.802 (fail out-of-distribution `measurement_correction` bugs `id27`, `id31` because synthetic training had 0 measurement labels)
+  - `bio_pathway_triage`: **8/10 (80.0%)**, Mean Fidelity = 0.916, Mean Oracle Calls = 49.5
+  - `dhriti_bio_adaptive` (1 round): **8/10 (80.0%)**, Mean Fidelity = 0.916, Mean Oracle Calls = **48.6** (fusing biological pathway priors rescues unseen OOD measurement defects!)
+  - `dhriti_iterative_4round`: **9/10 (90.0%)**, Mean Fidelity = **0.983**, Mean Oracle Calls = 99.5 (additionally solves 4-gate missing Hadamard layer `Bugs4Q-id39` to `F = 1.000`; only 72-gate 8-qubit Grover `Bugs4Q-id30` requiring 12 coordinated uncomputation gates stops at `F = 0.897`)

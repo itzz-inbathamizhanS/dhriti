@@ -1,40 +1,58 @@
 """Spectrum-based fault localization for quantum circuits.
 
-Implements Ochiai and Tarantula suspiciousness metrics to rank
-gates by their likelihood of being faulty, based on test
-execution spectra.
+Computes per-gate suspiciousness scores from single-gate removal
+mutants, capturing both fidelity recovery (delta_fidelity) and
+causal output sensitivity (abs_impact).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
-import numpy as np
 from qiskit.circuit import QuantumCircuit
+from qiskit.converters import circuit_to_dag, dag_to_circuit
 
-from dhriti.core.circuit_ir import CircuitIR
+from dhriti.core.circuit_ir import META_OPS, CircuitIR
 from dhriti.core.config import DhritiConfig
-from dhriti.core.fault import FaultDescriptor, FaultType
 from dhriti.detection.oracle import TestOracle
 
 
 @dataclass
+class GateSpectrumMetrics:
+    """Detailed SBFL measurements for a single gate index."""
+
+    gate_index: int
+    score: float
+    mutant_fidelity: float
+    delta_fidelity: float
+    abs_impact: float
+    rank: int = 0
+
+
+@dataclass
 class SuspiciousnessResult:
-    """Ranked list of suspicious gates."""
+    """Ranked list of suspicious gates with detailed per-gate SBFL metrics."""
 
     gate_scores: list[tuple[int, float]]  # (gate_index, score) sorted desc
-    metric: str = "ochiai"
+    metric: str = "impact_gain"
+    baseline_fidelity: float = 0.0
+    baseline_kl: float = 0.0
+    baseline_hellinger: float = 0.0
+    gate_metrics: dict[int, GateSpectrumMetrics] = field(default_factory=dict)
+    oracle_calls: int = 0
 
 
 class SpectrumLocalizer:
-    """Localizes faults using spectrum-based suspiciousness scoring.
+    """Localizes faults using gate-removal spectrum analysis.
 
-    For each gate in the circuit, creates a mutant (gate removed),
-    runs it against the oracle, and computes suspiciousness based
-    on how the removal affects test outcomes.
+    For each non-metadata gate in the circuit, evaluates the mutant obtained
+    by removing that gate and measures both:
+      - delta_fidelity = F(C_{-g}, E) - F(C, E)
+      - abs_impact     = |F(C_{-g}, E) - F(C, E)|
 
-    This is a simplified SBFL approach adapted for quantum circuits.
+    Positive delta_fidelity directly exposes extraneous or destructive gates,
+    while abs_impact separates active faulty/entangled gates from inert ones.
     """
 
     def __init__(self, config: Optional[DhritiConfig] = None):
@@ -45,76 +63,85 @@ class SpectrumLocalizer:
         self,
         circuit_ir: CircuitIR,
         expected_distribution: dict[str, float],
-        metric: str = "ochiai",
+        metric: str = "impact_gain",
+        baseline_fidelity: Optional[float] = None,
     ) -> SuspiciousnessResult:
-        """Compute suspiciousness scores for all gates.
+        """Compute suspiciousness scores for all gates in circuit_ir."""
+        calls_before = self.oracle.oracle_calls
 
-        Args:
-            circuit_ir: The parsed faulty circuit.
-            expected_distribution: Reference output from correct circuit.
-            metric: Suspiciousness metric ('ochiai' or 'tarantula').
+        base_res = self.oracle.compare(circuit_ir.circuit, expected_distribution)
+        base_f = baseline_fidelity if baseline_fidelity is not None else base_res.fidelity
 
-        Returns:
-            SuspiciousnessResult with ranked gate scores.
-        """
-        gate_scores: list[tuple[int, float]] = []
-
-        for idx, gate_info in enumerate(circuit_ir.gate_list):
-            # Create mutant by removing this gate
-            mutant = self._remove_gate(circuit_ir.circuit, idx, circuit_ir)
-
+        raw_metrics: list[GateSpectrumMetrics] = []
+        for idx in range(len(circuit_ir.gate_list)):
+            mutant = self._remove_gate(circuit_ir.circuit, idx)
             if mutant is None:
-                gate_scores.append((idx, 0.0))
+                raw_metrics.append(
+                    GateSpectrumMetrics(
+                        gate_index=idx,
+                        score=0.0,
+                        mutant_fidelity=base_f,
+                        delta_fidelity=0.0,
+                        abs_impact=0.0,
+                    )
+                )
                 continue
 
-            # Run mutant against oracle
-            result = self.oracle.compare(mutant, expected_distribution)
+            res = self.oracle.compare(mutant, expected_distribution)
+            delta_f = res.fidelity - base_f
+            abs_imp = abs(delta_f)
 
-            # Higher fidelity when gate removed → gate was likely faulty
-            # (removing the faulty gate brings output closer to expected)
-            score = result.fidelity
+            if metric == "fidelity":
+                score = res.fidelity
+            elif metric == "delta":
+                score = max(0.0, delta_f)
+            else:
+                # Combined quantum suspiciousness: fidelity gain + causal sensitivity
+                score = max(0.0, delta_f) + 0.35 * abs_imp
 
-            gate_scores.append((idx, score))
+            raw_metrics.append(
+                GateSpectrumMetrics(
+                    gate_index=idx,
+                    score=float(score),
+                    mutant_fidelity=float(res.fidelity),
+                    delta_fidelity=float(delta_f),
+                    abs_impact=float(abs_imp),
+                )
+            )
 
-        # Sort by score descending (most suspicious first)
-        gate_scores.sort(key=lambda x: x[1], reverse=True)
+        raw_metrics.sort(key=lambda m: m.score, reverse=True)
+        gate_scores: list[tuple[int, float]] = []
+        gate_metrics: dict[int, GateSpectrumMetrics] = {}
+        for rank_idx, m in enumerate(raw_metrics):
+            m.rank = rank_idx
+            gate_scores.append((m.gate_index, m.score))
+            gate_metrics[m.gate_index] = m
 
-        return SuspiciousnessResult(gate_scores=gate_scores, metric=metric)
+        return SuspiciousnessResult(
+            gate_scores=gate_scores,
+            metric=metric,
+            baseline_fidelity=float(base_f),
+            baseline_kl=float(base_res.kl_divergence),
+            baseline_hellinger=float(base_res.hellinger_distance),
+            gate_metrics=gate_metrics,
+            oracle_calls=self.oracle.oracle_calls - calls_before,
+        )
 
     def _remove_gate(
         self,
         circuit: QuantumCircuit,
         gate_index: int,
-        circuit_ir: CircuitIR,
     ) -> Optional[QuantumCircuit]:
-        """Create a circuit copy with one gate removed.
-
-        Args:
-            circuit: Original circuit.
-            gate_index: Index of the gate to remove (in circuit_ir.gate_list).
-            circuit_ir: The circuit IR for gate metadata.
-
-        Returns:
-            A new QuantumCircuit with the gate removed, or None on error.
-        """
+        """Return a copy of circuit with the gate_index-th mutable gate removed."""
         try:
-            from qiskit.converters import dag_to_circuit, circuit_to_dag
-
             dag = circuit_to_dag(circuit)
-            op_nodes = list(dag.topological_op_nodes())
-
-            # Filter to match gate_list (excluding barriers/measures)
-            non_meta_nodes = [
-                n for n in op_nodes
-                if n.op.name not in ("barrier", "measure")
+            non_meta = [
+                n for n in dag.topological_op_nodes()
+                if n.op.name not in META_OPS
             ]
-
-            if gate_index >= len(non_meta_nodes):
+            if gate_index < 0 or gate_index >= len(non_meta):
                 return None
-
-            target_node = non_meta_nodes[gate_index]
-            dag.remove_op_node(target_node)
-
+            dag.remove_op_node(non_meta[gate_index])
             return dag_to_circuit(dag)
         except Exception:
             return None
@@ -124,14 +151,6 @@ class SpectrumLocalizer:
         result: SuspiciousnessResult,
         k: Optional[int] = None,
     ) -> list[tuple[int, float]]:
-        """Return the top-k most suspicious gates.
-
-        Args:
-            result: The suspiciousness result.
-            k: Number of top suspects to return. Defaults to config.
-
-        Returns:
-            List of (gate_index, score) tuples.
-        """
+        """Return the top-k most suspicious gates."""
         k = k or self.config.top_k_locations
         return result.gate_scores[:k]

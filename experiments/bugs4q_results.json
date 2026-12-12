@@ -1,0 +1,994 @@
+{
+  "audit": {
+    "total_bugs4q_entries": 42,
+    "included_circuit_semantics_bugs": 10,
+    "excluded_non_circuit_entries": 32,
+    "exclusion_note": "32 Bugs4Q entries involve Qiskit API/syntax migrations, runtime/import exceptions, plotting/drawing output, backend noise config, or classical Python defects rather than quantum gate/measurement semantics."
+  },
+  "summary": {
+    "random": {
+      "repaired_all": 8,
+      "total_all": 10,
+      "repair_rate_all": 0.8,
+      "repaired_single_edit": 5,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 1.0,
+      "mean_final_fidelity": 0.9162042479375574,
+      "mean_total_oracle_calls": 39.2
+    },
+    "frequency": {
+      "repaired_all": 6,
+      "total_all": 10,
+      "repair_rate_all": 0.6,
+      "repaired_single_edit": 4,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 0.8,
+      "mean_final_fidelity": 0.801543071715191,
+      "mean_total_oracle_calls": 59.1
+    },
+    "bio_pathway_triage": {
+      "repaired_all": 8,
+      "total_all": 10,
+      "repair_rate_all": 0.8,
+      "repaired_single_edit": 5,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 1.0,
+      "mean_final_fidelity": 0.9162042479375574,
+      "mean_total_oracle_calls": 49.5
+    },
+    "ml_random_forest": {
+      "repaired_all": 6,
+      "total_all": 10,
+      "repair_rate_all": 0.6,
+      "repaired_single_edit": 4,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 0.8,
+      "mean_final_fidelity": 0.801543071715191,
+      "mean_total_oracle_calls": 54.0
+    },
+    "dhriti_bio_adaptive": {
+      "repaired_all": 8,
+      "total_all": 10,
+      "repair_rate_all": 0.8,
+      "repaired_single_edit": 5,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 1.0,
+      "mean_final_fidelity": 0.9162042479375574,
+      "mean_total_oracle_calls": 48.6
+    },
+    "qrep_baseline": {
+      "repaired_all": 4,
+      "total_all": 10,
+      "repair_rate_all": 0.4,
+      "repaired_single_edit": 3,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 0.6,
+      "mean_final_fidelity": 0.6806490378575873,
+      "mean_total_oracle_calls": 47.8
+    },
+    "dhriti_iterative_4round": {
+      "repaired_all": 9,
+      "total_all": 10,
+      "repair_rate_all": 0.9,
+      "repaired_single_edit": 5,
+      "total_single_edit": 5,
+      "repair_rate_single_edit": 1.0,
+      "mean_final_fidelity": 0.9829903217043079,
+      "mean_total_oracle_calls": 99.5
+    }
+  },
+  "per_bug": [
+    {
+      "bug_id": "Bugs4Q-id8",
+      "source": "Qiskit-Terra #5580",
+      "category": "Wrong qubit/control binding",
+      "edit_complexity": "multi_edit",
+      "expected_operator": "qubit_reassignment / control_target_swap",
+      "description": "Two CRZ gates bind qubit 2 as control instead of qubit 0 controlling qubits 1 and 2",
+      "qiskit2_note": "Wrapped CRZ kernel with X(0)+H(1,2) preparation/readout for projective Z-basis observability",
+      "num_qubits": 3,
+      "num_gates": 7,
+      "initial_fidelity": 0.8578709909907227,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          0,
+          0.3002548468467529
+        ],
+        [
+          5,
+          0.1660959347198765
+        ],
+        [
+          1,
+          0.16559698769105236
+        ],
+        [
+          2,
+          0.072271579369921
+        ],
+        [
+          4,
+          0.053141495220238144
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 26,
+          "total_oracle_calls": 34,
+          "wall_time_seconds": 0.18499779999547172
+        },
+        "frequency": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 21,
+          "total_oracle_calls": 29,
+          "wall_time_seconds": 0.15523839999514166
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 21,
+          "total_oracle_calls": 29,
+          "wall_time_seconds": 0.16138049999426585
+        },
+        "ml_random_forest": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 20,
+          "total_oracle_calls": 28,
+          "wall_time_seconds": 0.18517740000970662
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 20,
+          "total_oracle_calls": 28,
+          "wall_time_seconds": 0.16461249999701977
+        },
+        "qrep_baseline": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "operator_found": "gate_deletion",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 3,
+          "wall_time_seconds": 0.02038699999684468
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 0.9805354263174282,
+          "rounds_used": 1,
+          "candidates_evaluated": 20,
+          "total_oracle_calls": 29,
+          "wall_time_seconds": 0.22984899999573827,
+          "operators_applied": [
+            "gate_insertion"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id17",
+      "source": "Qiskit-Aer #664",
+      "category": "Measurement mapping swap",
+      "edit_complexity": "single_edit",
+      "expected_operator": "measurement_correction",
+      "description": "Classical bit target list [1,0,2] mismatches [0,1,2] for measure([1,0,2], ...)",
+      "qiskit2_note": "Direct port",
+      "num_qubits": 3,
+      "num_gates": 1,
+      "initial_fidelity": 0.0,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          0,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 2,
+          "total_oracle_calls": 4,
+          "wall_time_seconds": 0.013912099995650351
+        },
+        "frequency": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "qubit_reassignment",
+          "candidates_evaluated": 8,
+          "total_oracle_calls": 10,
+          "wall_time_seconds": 0.05959129999973811
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "qubit_reassignment",
+          "candidates_evaluated": 33,
+          "total_oracle_calls": 35,
+          "wall_time_seconds": 0.23561309999786317
+        },
+        "ml_random_forest": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "qubit_reassignment",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 3,
+          "wall_time_seconds": 0.03582489999826066
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "qubit_reassignment",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 3,
+          "wall_time_seconds": 0.03612309999880381
+        },
+        "qrep_baseline": {
+          "repaired": false,
+          "final_fidelity": 0.0,
+          "operator_found": "gate_deletion",
+          "candidates_evaluated": 12,
+          "total_oracle_calls": 14,
+          "wall_time_seconds": 0.10406510000757407
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 1,
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 4,
+          "wall_time_seconds": 0.05455390000133775,
+          "operators_applied": [
+            "qubit_reassignment"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id25",
+      "source": "StackOverflow #63283443",
+      "category": "Control/target permutation (Toffoli)",
+      "edit_complexity": "single_edit",
+      "expected_operator": "control_target_swap",
+      "description": "Toffoli ccx(0,1,2) reverses control and target relative to ccx(2,1,0)",
+      "qiskit2_note": "Omitted initial reset(0..2) no-ops on |000>",
+      "num_qubits": 3,
+      "num_gates": 3,
+      "initial_fidelity": 0.0,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          2,
+          1.35
+        ],
+        [
+          0,
+          0.0
+        ],
+        [
+          1,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "control_target_swap",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 5,
+          "wall_time_seconds": 0.007402500006719492
+        },
+        "frequency": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 26,
+          "total_oracle_calls": 30,
+          "wall_time_seconds": 0.19412179999926593
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_deletion",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 5,
+          "wall_time_seconds": 0.006367500012856908
+        },
+        "ml_random_forest": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 26,
+          "total_oracle_calls": 30,
+          "wall_time_seconds": 0.221165299997665
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 26,
+          "total_oracle_calls": 30,
+          "wall_time_seconds": 0.24584730000060517
+        },
+        "qrep_baseline": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_deletion",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 4,
+          "wall_time_seconds": 0.03447230000165291
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 1,
+          "candidates_evaluated": 26,
+          "total_oracle_calls": 31,
+          "wall_time_seconds": 0.3159925999934785,
+          "operators_applied": [
+            "gate_insertion"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id26",
+      "source": "StackOverflow #62661255",
+      "category": "Incorrect preparation gate",
+      "edit_complexity": "single_edit",
+      "expected_operator": "gate_replacement",
+      "description": "Hadamard h(1) used instead of Pauli x(1) prior to cx(0,1) Bell preparation",
+      "qiskit2_note": "Direct port",
+      "num_qubits": 2,
+      "num_gates": 3,
+      "initial_fidelity": 0.7006873790366634,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          1,
+          0.2452405826628322
+        ],
+        [
+          0,
+          0.07246226235033221
+        ],
+        [
+          2,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 20,
+          "total_oracle_calls": 24,
+          "wall_time_seconds": 0.14153510000323877
+        },
+        "frequency": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 5,
+          "wall_time_seconds": 0.008118500001728535
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 5,
+          "wall_time_seconds": 0.008784399993601255
+        },
+        "ml_random_forest": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 2,
+          "total_oracle_calls": 6,
+          "wall_time_seconds": 0.04160229999979492
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 19,
+          "total_oracle_calls": 23,
+          "wall_time_seconds": 0.15074180001101922
+        },
+        "qrep_baseline": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 2,
+          "total_oracle_calls": 6,
+          "wall_time_seconds": 0.03669560000707861
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 1,
+          "candidates_evaluated": 1,
+          "total_oracle_calls": 6,
+          "wall_time_seconds": 0.0674935999995796,
+          "operators_applied": [
+            "gate_replacement"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id27",
+      "source": "StackOverflow #63342432",
+      "category": "Multi-gate QFT/IQFT inversion error",
+      "edit_complexity": "multi_edit",
+      "expected_operator": "gate_order_swap + parameter_modification",
+      "description": "Manual IQFT sequence fails to invert QFT block phase signs and gate ordering",
+      "qiskit2_note": "Lowered deprecated cu1 to mathematically identical cp",
+      "num_qubits": 3,
+      "num_gates": 14,
+      "initial_fidelity": 0.0,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          3,
+          0.683515620535204
+        ],
+        [
+          4,
+          0.683515620535204
+        ],
+        [
+          9,
+          0.683515620535204
+        ],
+        [
+          10,
+          0.683515620535204
+        ],
+        [
+          0,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 4,
+          "total_oracle_calls": 19,
+          "wall_time_seconds": 0.03133430000161752
+        },
+        "frequency": {
+          "repaired": false,
+          "final_fidelity": 0.8533882377763359,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 95,
+          "wall_time_seconds": 0.6219742000102997
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 13,
+          "total_oracle_calls": 28,
+          "wall_time_seconds": 0.1093713000009302
+        },
+        "ml_random_forest": {
+          "repaired": false,
+          "final_fidelity": 0.8533882377763359,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 95,
+          "wall_time_seconds": 0.777203500008909
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 40,
+          "total_oracle_calls": 55,
+          "wall_time_seconds": 0.34250249998876825
+        },
+        "qrep_baseline": {
+          "repaired": false,
+          "final_fidelity": 0.7115810960459813,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 75,
+          "total_oracle_calls": 90,
+          "wall_time_seconds": 0.7166741000110051
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 1,
+          "candidates_evaluated": 40,
+          "total_oracle_calls": 56,
+          "wall_time_seconds": 0.4933752000069944,
+          "operators_applied": [
+            "measurement_correction"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id29",
+      "source": "QC.SE #9246",
+      "category": "Multi-gate QPE IQFT loop bug",
+      "edit_complexity": "multi_edit",
+      "expected_operator": "gate_insertion + control_target_swap",
+      "description": "QPE inverse-QFT omits swap layer and reverses controlled-phase control/target indices",
+      "qiskit2_note": "Lowered deprecated cu1 to cp",
+      "num_qubits": 4,
+      "num_gates": 13,
+      "initial_fidelity": 0.5285816468163754,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          4,
+          0.3230913450919115
+        ],
+        [
+          0,
+          0.31842804346041254
+        ],
+        [
+          12,
+          0.31842804346041254
+        ],
+        [
+          3,
+          0.14159671893857795
+        ],
+        [
+          5,
+          0.08612126763174625
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 0.9524599475185314,
+          "operator_found": "parameter_modification",
+          "candidates_evaluated": 17,
+          "total_oracle_calls": 46,
+          "wall_time_seconds": 0.2722912999888649
+        },
+        "frequency": {
+          "repaired": true,
+          "final_fidelity": 0.9524599475185314,
+          "operator_found": "parameter_modification",
+          "candidates_evaluated": 67,
+          "total_oracle_calls": 95,
+          "wall_time_seconds": 0.6687266000080854
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 0.9524599475185314,
+          "operator_found": "parameter_modification",
+          "candidates_evaluated": 66,
+          "total_oracle_calls": 95,
+          "wall_time_seconds": 0.669890299992403
+        },
+        "ml_random_forest": {
+          "repaired": true,
+          "final_fidelity": 0.9524599475185314,
+          "operator_found": "parameter_modification",
+          "candidates_evaluated": 25,
+          "total_oracle_calls": 54,
+          "wall_time_seconds": 0.32421579999208916
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 0.9524599475185314,
+          "operator_found": "parameter_modification",
+          "candidates_evaluated": 26,
+          "total_oracle_calls": 55,
+          "wall_time_seconds": 0.3535346999997273
+        },
+        "qrep_baseline": {
+          "repaired": false,
+          "final_fidelity": 0.8853267506728499,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 75,
+          "total_oracle_calls": 89,
+          "wall_time_seconds": 0.6911988000065321
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 0.9524599475185314,
+          "rounds_used": 1,
+          "candidates_evaluated": 25,
+          "total_oracle_calls": 55,
+          "wall_time_seconds": 0.434493199994904,
+          "operators_applied": [
+            "parameter_modification"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id30",
+      "source": "QC.SE #5959",
+      "category": "Missing ancilla uncomputation (8Q Grover)",
+      "edit_complexity": "multi_edit",
+      "expected_operator": "gate_insertion (uncomputation)",
+      "description": "Missing uncomputation gates before ancilla reset collapses entangled Grover search state",
+      "qiskit2_note": "Direct 8-qubit register port preserving mid-circuit reset",
+      "num_qubits": 8,
+      "num_gates": 72,
+      "initial_fidelity": 0.7066606541499221,
+      "fixed_self_fidelity": 0.9821146995321143,
+      "top_suspects": [
+        [
+          2,
+          0.3047890226971648
+        ],
+        [
+          5,
+          0.3047890226971648
+        ],
+        [
+          11,
+          0.3047890226971648
+        ],
+        [
+          25,
+          0.3047890226971648
+        ],
+        [
+          52,
+          0.3047890226971648
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": false,
+          "final_fidelity": 0.8708257791347567,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 153,
+          "wall_time_seconds": 0.8846323000034317
+        },
+        "frequency": {
+          "repaired": false,
+          "final_fidelity": 0.8708257791347567,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 153,
+          "wall_time_seconds": 0.945100699987961
+        },
+        "bio_pathway_triage": {
+          "repaired": false,
+          "final_fidelity": 0.8708257791347567,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 153,
+          "wall_time_seconds": 0.9012860000075307
+        },
+        "ml_random_forest": {
+          "repaired": false,
+          "final_fidelity": 0.8708257791347567,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 153,
+          "wall_time_seconds": 0.922741300004418
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": false,
+          "final_fidelity": 0.8708257791347567,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 153,
+          "wall_time_seconds": 0.9314300999976695
+        },
+        "qrep_baseline": {
+          "repaired": false,
+          "final_fidelity": 0.8708257791347567,
+          "operator_found": "gate_deletion",
+          "candidates_evaluated": 78,
+          "total_oracle_calls": 151,
+          "wall_time_seconds": 1.685969700003625
+        },
+        "dhriti_iterative_4round": {
+          "repaired": false,
+          "final_fidelity": 0.89690784320712,
+          "rounds_used": 3,
+          "candidates_evaluated": 240,
+          "total_oracle_calls": 460,
+          "wall_time_seconds": 5.3080903999943985,
+          "operators_applied": [
+            "measurement_correction",
+            "measurement_correction"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id31",
+      "source": "QC.SE #8893",
+      "category": "Classical bit endianness reversal",
+      "edit_complexity": "single_edit",
+      "expected_operator": "measurement_correction",
+      "description": "Measurement maps qubits [0,1,2] to [0,1,2] instead of reversed [2,1,0]",
+      "qiskit2_note": "Direct port",
+      "num_qubits": 3,
+      "num_gates": 2,
+      "initial_fidelity": 0.0,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          0,
+          0.0
+        ],
+        [
+          1,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 4,
+          "total_oracle_calls": 7,
+          "wall_time_seconds": 0.02915489999577403
+        },
+        "frequency": {
+          "repaired": false,
+          "final_fidelity": 0.0,
+          "operator_found": "gate_replacement",
+          "candidates_evaluated": 69,
+          "total_oracle_calls": 72,
+          "wall_time_seconds": 0.5006701000093017
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 36,
+          "total_oracle_calls": 39,
+          "wall_time_seconds": 0.2830727999971714
+        },
+        "ml_random_forest": {
+          "repaired": false,
+          "final_fidelity": 0.0,
+          "operator_found": "qubit_reassignment",
+          "candidates_evaluated": 69,
+          "total_oracle_calls": 72,
+          "wall_time_seconds": 0.5399151000019629
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "measurement_correction",
+          "candidates_evaluated": 37,
+          "total_oracle_calls": 40,
+          "wall_time_seconds": 0.28424680000171065
+        },
+        "qrep_baseline": {
+          "repaired": false,
+          "final_fidelity": 0.0,
+          "operator_found": "gate_deletion",
+          "candidates_evaluated": 24,
+          "total_oracle_calls": 27,
+          "wall_time_seconds": 0.17571730000781827
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 1,
+          "candidates_evaluated": 37,
+          "total_oracle_calls": 41,
+          "wall_time_seconds": 0.3160407999966992,
+          "operators_applied": [
+            "measurement_correction"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id34",
+      "source": "QC.SE #15925",
+      "category": "Qubit state-prep assignment error",
+      "edit_complexity": "single_edit",
+      "expected_operator": "qubit_reassignment",
+      "description": "Initial |01> vs |10> endianness mismatch (x(0) instead of x(1) before Bell circuit)",
+      "qiskit2_note": "Converted initial Statevector.from_label prep to explicit X gate + measurement oracle",
+      "num_qubits": 2,
+      "num_gates": 3,
+      "initial_fidelity": 0.0,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          2,
+          0.6749456026092697
+        ],
+        [
+          0,
+          0.0
+        ],
+        [
+          1,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 9,
+          "total_oracle_calls": 13,
+          "wall_time_seconds": 0.057068400012212805
+        },
+        "frequency": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 11,
+          "total_oracle_calls": 15,
+          "wall_time_seconds": 0.07207179999386426
+        },
+        "bio_pathway_triage": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 15,
+          "total_oracle_calls": 19,
+          "wall_time_seconds": 0.09636539999337401
+        },
+        "ml_random_forest": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 8,
+          "total_oracle_calls": 12,
+          "wall_time_seconds": 0.07999790000030771
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 8,
+          "total_oracle_calls": 12,
+          "wall_time_seconds": 0.07940259999304544
+        },
+        "qrep_baseline": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 27,
+          "total_oracle_calls": 31,
+          "wall_time_seconds": 0.19746189999568742
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 1,
+          "candidates_evaluated": 9,
+          "total_oracle_calls": 14,
+          "wall_time_seconds": 0.1170842999999877,
+          "operators_applied": [
+            "gate_insertion"
+          ]
+        }
+      }
+    },
+    {
+      "bug_id": "Bugs4Q-id39",
+      "source": "QC.SE #18448",
+      "category": "Missing 4-qubit Hadamard layer",
+      "edit_complexity": "multi_edit",
+      "expected_operator": "gate_insertion (4x)",
+      "description": "Missing 4 Hadamard gates on qubits 0..3 produces |0000> instead of uniform superposition",
+      "qiskit2_note": "Direct port",
+      "num_qubits": 4,
+      "num_gates": 6,
+      "initial_fidelity": 0.24803918541230538,
+      "fixed_self_fidelity": 1.0,
+      "top_suspects": [
+        [
+          0,
+          0.0
+        ],
+        [
+          1,
+          0.0
+        ],
+        [
+          2,
+          0.0
+        ],
+        [
+          3,
+          0.0
+        ],
+        [
+          4,
+          0.0
+        ]
+      ],
+      "strategies": {
+        "random": {
+          "repaired": false,
+          "final_fidelity": 0.35822132640485715,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 87,
+          "wall_time_seconds": 0.6768184999964433
+        },
+        "frequency": {
+          "repaired": false,
+          "final_fidelity": 0.35822132640485715,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 87,
+          "wall_time_seconds": 0.6293192000011913
+        },
+        "bio_pathway_triage": {
+          "repaired": false,
+          "final_fidelity": 0.35822132640485715,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 87,
+          "wall_time_seconds": 0.5935809999937192
+        },
+        "ml_random_forest": {
+          "repaired": false,
+          "final_fidelity": 0.35822132640485715,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 87,
+          "wall_time_seconds": 0.6393309999984922
+        },
+        "dhriti_bio_adaptive": {
+          "repaired": false,
+          "final_fidelity": 0.35822132640485715,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 80,
+          "total_oracle_calls": 87,
+          "wall_time_seconds": 0.6623813000041991
+        },
+        "qrep_baseline": {
+          "repaired": false,
+          "final_fidelity": 0.35822132640485715,
+          "operator_found": "gate_insertion",
+          "candidates_evaluated": 56,
+          "total_oracle_calls": 63,
+          "wall_time_seconds": 0.47605929999554064
+        },
+        "dhriti_iterative_4round": {
+          "repaired": true,
+          "final_fidelity": 1.0,
+          "rounds_used": 4,
+          "candidates_evaluated": 264,
+          "total_oracle_calls": 299,
+          "wall_time_seconds": 2.7390600999933667,
+          "operators_applied": [
+            "gate_insertion",
+            "gate_insertion",
+            "gate_insertion",
+            "gate_insertion"
+          ]
+        }
+      }
+    }
+  ]
+}

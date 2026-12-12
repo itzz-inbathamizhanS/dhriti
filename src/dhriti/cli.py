@@ -170,12 +170,18 @@ def cmd_repair(args: argparse.Namespace) -> None:
     suspects = localizer.get_top_suspects(susp_result, k=args.top_k)
 
     # Select strategy
-    if args.selector == "ml":
+    if args.selector in ("ml", "bio_adaptive"):
+        from dhriti.selection.pathway_selector import BioAdaptiveSelector
         model_path = Path(args.model) if args.model else Path("experiments/ml_model.joblib")
         if model_path.exists():
-            selector = MLRepairSelector()
-            selector.load(model_path)
-            print(f"Using ML selector (loaded from {model_path})")
+            ml_sel = MLRepairSelector()
+            ml_sel.load(model_path)
+            if args.selector == "bio_adaptive":
+                selector = BioAdaptiveSelector(ml_selector=ml_sel)
+                print(f"Using bio-adaptive ML selector (loaded from {model_path})")
+            else:
+                selector = ml_sel
+                print(f"Using ML selector (loaded from {model_path})")
         else:
             print(f"Warning: Model not found at {model_path}. Using pathway selector.")
             selector = PathwaySelector()
@@ -186,44 +192,34 @@ def cmd_repair(args: argparse.Namespace) -> None:
         selector = RandomSelector()
         print("Using random selector")
 
-    # Generate repairs
-    fault_desc = FaultDescriptor(output_deviation=1.0 - det_result.fidelity)
+    # Generate and sequentially validate repairs
     generator = RepairGenerator(selector=selector, config=config)
-    gen_result = generator.generate(circuit, ir, suspects, fault_desc)
+    rep_res = generator.repair_sequential(
+        circuit, ir, expected, suspects, oracle, susp_result=susp_result
+    )
 
-    print(f"\nGenerated {len(gen_result.candidates)} candidates "
-          f"from {gen_result.total_generated} attempts")
+    print(f"\nEvaluated {rep_res.candidates_evaluated} candidates "
+          f"({rep_res.total_oracle_calls} total simulator calls)")
 
-    # Validate
-    if gen_result.candidates:
-        validator = RepairValidator(config=config)
-        outcomes = validator.validate_and_rank(gen_result.candidates, expected)
+    if rep_res.repaired and rep_res.best_outcome is not None:
+        best = rep_res.best_outcome
+        print("\nBest repair:")
+        print(f"  Operator:   {best.candidate.operator.value}")
+        print(f"  Gate:       {best.candidate.target_gate_index}")
+        print(f"  Fidelity:   {best.fidelity:.4f}")
+        print(f"  Confidence: {best.candidate.confidence:.4f}")
 
-        successful = [o for o in outcomes if o.success]
-        print(f"Successful repairs: {len(successful)}/{len(outcomes)}")
-
-        if successful:
-            best = successful[0]
-            print(f"\nBest repair:")
-            print(f"  Operator:  {best.candidate.operator.value}")
-            print(f"  Gate:      {best.candidate.target_gate_index}")
-            print(f"  Fidelity:  {best.fidelity:.4f}")
-            print(f"  Confidence: {best.candidate.confidence:.4f}")
-
-            if args.output:
-                from qiskit.qasm2 import dumps
-                repaired_circuit = gen_result.candidates[0][0]
-                output_path = Path(args.output)
-                output_path.write_text(dumps(repaired_circuit))
-                print(f"\nRepaired circuit saved to: {output_path}")
-        else:
-            print("\nNo successful repair found.")
-            if outcomes:
-                best = outcomes[0]
-                print(f"  Best attempt: {best.candidate.operator.value}, "
-                      f"fidelity={best.fidelity:.4f}")
+        if args.output and rep_res.best_circuit is not None:
+            from qiskit.qasm2 import dumps
+            output_path = Path(args.output)
+            output_path.write_text(dumps(rep_res.best_circuit))
+            print(f"\nRepaired circuit saved to: {output_path}")
     else:
-        print("No candidates could be generated.")
+        print("\nNo successful repair found.")
+        if rep_res.best_outcome is not None:
+            best = rep_res.best_outcome
+            print(f"  Best attempt: {best.candidate.operator.value}, "
+                  f"fidelity={best.fidelity:.4f}")
 
 
 def cmd_benchmark(args: argparse.Namespace) -> None:
@@ -313,7 +309,7 @@ def main() -> None:
     p_repair.add_argument("circuit", help="Path to faulty QASM file")
     p_repair.add_argument("--reference", "-r", required=True, help="Path to correct circuit")
     p_repair.add_argument("--output", "-o", help="Save repaired circuit to file")
-    p_repair.add_argument("--selector", choices=["ml", "pathway", "random"], default="ml")
+    p_repair.add_argument("--selector", choices=["ml", "bio_adaptive", "pathway", "random"], default="bio_adaptive")
     p_repair.add_argument("--model", help="Path to trained ML model")
     p_repair.add_argument("--shots", type=int, default=4096)
     p_repair.add_argument("--max-attempts", type=int, default=100)
